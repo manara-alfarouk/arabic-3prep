@@ -183,6 +183,8 @@ button{font-family:inherit}
   .nav{position:sticky;top:0;bottom:auto;border-top:none;border-bottom:1px solid var(--line);border-radius:0 0 18px 18px;justify-content:center;gap:6px;padding:8px;margin:0 auto;max-width:760px}
   #app{padding-bottom:40px}
 }
+.in-quiz .nav{display:none}
+.in-quiz #app{padding-bottom:32px}
 
 </style>
 </head>
@@ -277,6 +279,7 @@ window.CURRICULUM = {"units":[{"id":"u1","title":"الوحدة الأولى: ق�
       return { q: q, opts: opts, ci: ci };
     });
     var idx = 0, score = 0, wrong = [], answered = false;
+    document.body.classList.add('in-quiz');
 
     function draw() {
       var it = items[idx];
@@ -285,7 +288,7 @@ window.CURRICULUM = {"units":[{"id":"u1","title":"الوحدة الأولى: ق�
         '<div class="quiz-top">' +
           '<button class="btn ghost" id="quit" style="padding:8px 14px;font-size:13.5px">خروج</button>' +
           '<div class="x">' + esc(cfg.title) + '</div>' +
-          '<div class="x">' + (idx + 1) + ' / ' + items.length + '</div>' +
+          '<div class="x">' + (idx + 1) + ' من ' + items.length + '</div>' +
         '</div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
         '<div class="q-card">' +
@@ -355,6 +358,12 @@ window.CURRICULUM = {"units":[{"id":"u1","title":"الوحدة الأولى: ق�
         st.study[cfg.id] = { read: true, at: Date.now() };
         save();
       }
+      var nextExam = null;
+      if (cfg.mode === 'exam') {
+        for (var k = 0; k < D.exams.length; k++) {
+          if (D.exams[k].id === cfg.id) { nextExam = D.exams[k + 1] || null; break; }
+        }
+      }
       var msg = pct >= 90 ? 'جامد جدًا، إنت جاهز' : pct >= 70 ? 'كويس، بس فيه حاجات تتظبط' : pct >= 50 ? 'نص الطريق، راجع الدرس تاني' : 'محتاج ترجع للشرح الأول';
       var review = wrong.length
         ? '<div class="review"><h4 style="margin:0 0 8px;font-size:15px">اللي غلطت فيه</h4>' +
@@ -370,6 +379,7 @@ window.CURRICULUM = {"units":[{"id":"u1","title":"الوحدة الأولى: ق�
           '<p>' + msg + '</p>' +
           '<div class="btn-row" style="justify-content:center">' +
             '<button class="btn" id="again">' + (cfg.mode === 'exam' ? 'أعد الامتحان' : 'تدرب تاني') + '</button>' +
+            (nextExam ? '<a class="btn ghost" href="#/exam/' + nextExam.id + '">الامتحان اللي بعده</a>' : '') +
             '<a class="btn ghost" href="' + cfg.quitHash + '">' + (cfg.mode === 'exam' ? 'كل الامتحانات' : 'رجوع للدرس') + '</a>' +
           '</div>' +
           review +
@@ -386,7 +396,7 @@ window.CURRICULUM = {"units":[{"id":"u1","title":"الوحدة الأولى: ق�
     var es = examStats(), ss = studyStats();
     var html =
       '<div class="topbar"><div class="brand"><span class="dot">ع</span> عربي تالتة إعدادي</div><span class="pill">الترم الأول 2026/2027</span></div>' +
-      '<div class="card hero"><span class="badge">3 وحدات + نحو</span><h1>مراجعة وامتحانات العربي<br>على بعضها</h1><p>مراجعة تفاعلية لكل درس، و80 امتحانًا بنفس شكل امتحان المدرسة. النتيجة بتتحفظ على جهازك.</p><div class="glow"></div></div>' +
+      '<div class="card hero"><span class="badge">3 وحدات + نحو</span><h1>مراجعة وامتحانات العربي<br>على بعضها</h1><p>مراجعة تفاعلية لكل درس، و' + D.meta.total + ' امتحانًا بنفس شكل امتحان المدرسة. النتيجة بتتحفظ على جهازك.</p><div class="glow"></div></div>' +
       '<div class="stats">' +
         '<div class="stat"><b>' + es.done + '/' + D.meta.total + '</b><span>امتحان خلصته</span></div>' +
         '<div class="stat"><b>' + (es.done ? es.avg + '%' : '—') + '</b><span>متوسط درجاتك</span></div>' +
@@ -487,15 +497,19 @@ window.CURRICULUM = {"units":[{"id":"u1","title":"الوحدة الأولى: ق�
     var es = examStats();
     html += '<p class="note" style="margin:0 4px 8px">كل امتحان 10 أسئلة: 7 على الدرس و3 نحو، تصحيح فوري وسبب الإجابة. النتيجة بتتحفظ تلقائيًا.</p>';
     html += '<div class="filters">';
-    [['all', 'الكل', D.exams.length], ['u1', 'الوحدة الأولى', D.meta.perUnit.u1], ['u2', 'الوحدة الثانية', D.meta.perUnit.u2], ['u3', 'الوحدة الثالثة', D.meta.perUnit.u3]].forEach(function (f) {
+    [['all', 'الكل', D.exams.length], ['u1', 'الوحدة الأولى', D.meta.perUnit.u1 || 0], ['u2', 'الوحدة الثانية', D.meta.perUnit.u2 || 0], ['u3', 'الوحدة الثالثة', D.meta.perUnit.u3 || 0]].forEach(function (f) {
+      if (f[0] !== 'all' && !f[2]) return;
       html += '<button class="chip' + (filter === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + ' (' + f[2] + ')</button>';
     });
     html += '</div><div class="exam-grid">';
     D.exams.forEach(function (e) {
       if (filter !== 'all' && e.unit !== filter) return;
       var r = st.exams[e.id];
-      var sc = r ? '<div class="sc ' + scoreClass(Math.round(r.best * 10)) + '">أفضل: ' + r.best + '/10</div>' : '<div class="sc none">لسه متعملش</div>';
-      html += '<a class="exam-card" href="#/exam/' + e.id + '"><div class="n">' + esc(unitName(e.unit)) + '</div><div class="t">' + esc(e.title.replace(/^[^—]+—\s*/, '')) + '</div>' + sc + '</a>';
+      var sc = r ? '<div class="sc ' + scoreClass(Math.round(r.best * 10)) + '">أفضل: ' + r.best + '/10</div>' : '<div class="sc none">ما عملتوش</div>';
+      var parts = e.title.split('—');
+      var small = (parts[0] || '').trim();
+      var big = (parts[1] || parts[0] || '').trim();
+      html += '<a class="exam-card" href="#/exam/' + e.id + '"><div class="n">' + esc(small) + '</div><div class="t">' + esc(big) + '</div>' + sc + '</a>';
     });
     html += '</div>';
     app.innerHTML = html;
@@ -555,6 +569,7 @@ window.CURRICULUM = {"units":[{"id":"u1","title":"الوحدة الأولى: ق�
   }
 
   function render() {
+    document.body.classList.remove('in-quiz');
     var h = location.hash || '#/';
     var m;
     if ((m = h.match(/^#\/study\/(.+)$/))) lessonPage(m[1]);
