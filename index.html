@@ -456,7 +456,7 @@ window.CURRICULUM = {"units":[{"id":"u1","title":"الوحدة الأولى: ق�
   function lessonPage(id) {
     var l = findLesson(id);
     if (!l) { app.innerHTML = '<p class="empty">الدرس مش موجود.</p>'; return; }
-    var s = l.study || {};
+    var s = l.study || l;
     var pr = st.practice[id];
     var html = '<div class="crumb"><a href="#/study">المراجعة</a> ‹ ' + esc(unitName(l.unit)) + '</div>';
     html += '<h1 class="lesson-title">' + esc(l.title) + '</h1>';
